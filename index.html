@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VZ Studio Games</title>
+<style>
+  :root {
+    --parede: #1f6f78;
+    --friso: #195c64;
+    --prateleira: #f2b632;
+    --prateleira-borda: #b97f12;
+    --tinta: #10262b;
+    --claro: #eaf6f4;
+    --aviso: #ffd9d2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--claro);
+    font: 1.0625rem/1.5 Bahnschrift, "DIN Alternate", "Roboto Condensed", "Segoe UI", sans-serif;
+    background:
+      linear-gradient(var(--parede) 0 0) top / 100% 168px no-repeat,
+      repeating-linear-gradient(var(--parede) 0 52px, var(--friso) 52px 58px);
+  }
+  .loja { max-width: 1180px; margin: 0 auto; padding: 40px 24px 72px; }
+  h1 {
+    margin: 0;
+    font-size: clamp(2.75rem, 8vw, 5.5rem);
+    line-height: .95;
+    font-weight: 700;
+    font-stretch: 75%;
+    letter-spacing: -.02em;
+  }
+  .intro { margin: 12px 0 0; font-size: 1.25rem; }
+
+  .servidor {
+    max-width: 44rem;
+    margin: 28px 0 0;
+    padding: 16px 20px;
+    color: var(--tinta);
+    background: var(--claro);
+    border-left: 8px solid var(--prateleira);
+  }
+  .servidor p { margin: 0 0 8px; }
+  .servidor p:last-child { margin: 0; }
+  code { font-family: Consolas, "Courier New", monospace; overflow-wrap: anywhere; }
+
+  .estante {
+    list-style: none;
+    margin: 48px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    row-gap: 48px;
+  }
+  .estante a { display: block; color: inherit; text-decoration: none; }
+  .nicho { padding: 0 11%; }
+
+  /* A caixa do jogo: lombada à esquerda, capa à direita */
+  .caixa {
+    display: flex;
+    flex-direction: column;
+    aspect-ratio: 3 / 4;
+    background: var(--fundo);
+    color: var(--texto);
+    border-left: 12px solid var(--lombada);
+    box-shadow: 6px 0 0 rgba(16, 38, 43, .35);
+    transition: transform .16s ease-out;
+  }
+  .caixa svg { display: block; width: 100%; flex: 1; min-height: 0; shape-rendering: crispEdges; }
+  .titulo {
+    padding: 14px 12px 0;
+    font-size: clamp(1.35rem, 2.3vw, 1.85rem);
+    line-height: 1;
+    font-weight: 700;
+    font-stretch: 75%;
+  }
+  a:hover .caixa, a:focus-visible .caixa { transform: translateY(-14px); }
+  a:active .caixa { transform: translateY(-4px); }
+  a:focus-visible { outline: none; }
+  a:focus-visible .caixa { outline: 4px solid #fff; outline-offset: 4px; }
+
+  /* Borda da prateleira com a etiqueta */
+  .borda {
+    display: flex;
+    justify-content: center;
+    padding: 7px 8px;
+    background: var(--prateleira);
+    border-bottom: 8px solid var(--prateleira-borda);
+  }
+  .etiqueta {
+    padding: 4px 14px;
+    color: var(--tinta);
+    background: #fff;
+    font-weight: 600;
+    text-align: center;
+  }
+  a:hover .etiqueta, a:focus-visible .etiqueta { background: var(--tinta); color: #fff; }
+  .falta .caixa { opacity: .45; }
+  .falta .etiqueta { background: var(--aviso); }
+  .falta a:hover .etiqueta { background: var(--aviso); color: var(--tinta); }
+
+  @media (max-width: 860px) { .estante { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 400px) { .loja { padding-inline: 12px; } .nicho { padding: 0 7%; } }
+  @media (prefers-reduced-motion: reduce) { .caixa { transition: none; } }
+</style>
+</head>
+<body>
+<main class="loja">
+  <h1>VZ Studio Games</h1>
+  <p class="intro">Escolha um jogo na prateleira.</p>
+
+  <div class="servidor" id="servidor" hidden>
+    <p>Jogos exportados para a web não carregam quando a página é aberta com dois cliques. Abra um terminal nesta pasta e rode:</p>
+    <p><code>python -m http.server 8000</code></p>
+    <p>Depois acesse <a href="http://localhost:8000" style="color:inherit">http://localhost:8000</a>.</p>
+  </div>
+
+  <ul class="estante" id="estante"></ul>
+</main>
+
+<script>
+/*
+  Para adicionar um jogo, copie um bloco da lista e troque os valores.
+  pasta:   nome da subpasta
+  arquivo: opcional, se a página do jogo não se chamar index.html
+  capa:    desenho em pixels; cada letra é uma cor definida em "cores", ponto é vazio
+*/
+const JOGOS = [
+  {
+    nome: "Locadora 90", pasta: "locadora-90",
+    fundo: "#5b2a86", lombada: "#3c1a5c", texto: "#ffffff",
+    cores: { k: "#1b1026", g: "#b9b4c4", s: "#3fd0c9", y: "#ffd23f", r: "#ff5a5f", d: "#7d7790", w: "#ffffff" },
+    capa: [
+      "................",
+      "....k......k....",
+      ".....k....k.....",
+      "......k..k......",
+      ".gggggggggggggg.",
+      ".gkkkkkkkkkkggg.",
+      ".gkssssssssskyg.",
+      ".gksswsssssskgg.",
+      ".gkssssssyyskrg.",
+      ".gksrrsssyyskgg.",
+      ".gkrrrrssssskdg.",
+      ".gkyyyyyyyyykdg.",
+      ".gkkkkkkkkkkggg.",
+      ".gggggggggggggg.",
+      "..kk........kk..",
+      "................"
+    ]
+  },
+  {
+    nome: "Buteco Simulator", pasta: "buteco-simulator",
+    fundo: "#c8322b", lombada: "#8e1f1a", texto: "#ffffff",
+    cores: { b: "#6b3410", h: "#8f4a1c", w: "#ffffff", y: "#ffc72e", a: "#e89a10", g: "#d8eef0", t: "#f3e3c0", m: "#4a1512" },
+    capa: [
+      "....ww..........",
+      "....bb..........",
+      "....bb..........",
+      "....bh..........",
+      "....bh..........",
+      "...bbhh.........",
+      "..bbbbhh........",
+      "..bbbbhh.wwwww..",
+      "..tttttt.wwwwww.",
+      "..tyyyyt.gyyyag.",
+      "..tyyyyt.gyyyag.",
+      "..tttttt.gyyyag.",
+      "..bbbbhh.gyyyag.",
+      "..bbbbhh..gyyg..",
+      "mmmmmmmmmmmmmmmm",
+      ".mm..........mm."
+    ]
+  },
+  {
+    nome: "Godot Adventure", pasta: "godot-adventure",
+    fundo: "#f4d35e", lombada: "#c79a1f", texto: "#10262b",
+    cores: { l: "#ffffff", s: "#9fb8c4", k: "#10262b", r: "#c8322b", b: "#7a4416" },
+    capa: [
+      "............kkk.",
+      "...........klsk.",
+      "..........klssk.",
+      ".........klssk..",
+      "........klssk...",
+      ".......klssk....",
+      "......klssk.....",
+      ".kk..klssk......",
+      ".krkklssk.......",
+      "..krrksk........",
+      "...krrk.........",
+      "...kbrrk........",
+      "..kbkkrrk.......",
+      ".kbk..kkk.......",
+      ".kk.............",
+      "................"
+    ]
+  },
+  {
+    nome: "Pocket Peak", pasta: "pocket-peak",
+    fundo: "#8fd3f0", lombada: "#4a9cc0", texto: "#10262b",
+    cores: { w: "#ffffff", m: "#4b5d8a", d: "#35446b", g: "#3d9a57", e: "#2a7340", r: "#e23b3b", k: "#10262b" },
+    capa: [
+      "........krr.....",
+      "........krrr....",
+      "........krr.....",
+      "........k.......",
+      ".......www......",
+      "......wwwwd.....",
+      "......wwwdd.....",
+      ".....wwmwddd....",
+      "....wmmmmdddd...",
+      "....mmmmmdddd...",
+      "...mmmmmmddddd..",
+      "..mmmmmmmdddddd.",
+      ".gmmmmmmmdddddde",
+      "gggggmmmddeeeeee",
+      "ggggggggeeeeeeee",
+      "ggggggggeeeeeeee"
+    ]
+  }
+];
+
+const criar = (tag, classe, texto) => {
+  const el = document.createElement(tag);
+  if (classe) el.className = classe;
+  if (texto) el.textContent = texto;
+  return el;
+};
+
+function desenharCapa(jogo) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "-1 -1 18 18");
+  svg.setAttribute("aria-hidden", "true");
+  jogo.capa.forEach((linha, y) => [...linha].forEach((letra, x) => {
+    if (!jogo.cores[letra]) return;
+    const pixel = document.createElementNS(ns, "rect");
+    pixel.setAttribute("x", x);
+    pixel.setAttribute("y", y);
+    pixel.setAttribute("width", 1);
+    pixel.setAttribute("height", 1);
+    pixel.setAttribute("fill", jogo.cores[letra]);
+    svg.append(pixel);
+  }));
+  return svg;
+}
+
+const viaServidor = location.protocol.startsWith("http");
+document.getElementById("servidor").hidden = viaServidor;
+
+for (const jogo of JOGOS) {
+  const endereco = `${jogo.pasta}/${jogo.arquivo || "index.html"}`;
+  const item = criar("li");
+  const link = criar("a");
+  link.href = endereco;
+
+  const nicho = criar("div", "nicho");
+  const caixa = criar("div", "caixa");
+  caixa.style.setProperty("--fundo", jogo.fundo);
+  caixa.style.setProperty("--lombada", jogo.lombada);
+  caixa.style.setProperty("--texto", jogo.texto);
+  caixa.append(criar("div", "titulo", jogo.nome), desenharCapa(jogo));
+  nicho.append(caixa);
+
+  const borda = criar("div", "borda");
+  const etiqueta = criar("span", "etiqueta", "Jogar");
+  borda.append(etiqueta);
+
+  link.append(nicho, borda);
+  item.append(link);
+  document.getElementById("estante").append(item);
+
+  // Avisa na etiqueta quando a página do jogo não existe na subpasta
+  if (viaServidor) {
+    fetch(endereco, { method: "HEAD" }).then(resposta => {
+      if (resposta.status !== 404) return;
+      item.classList.add("falta");
+      etiqueta.textContent = "Página não encontrada";
+      link.title = `Não existe ${endereco}`;
+    }).catch(() => {});
+  }
+}
+</script>
+</body>
+</html>
